@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel Admin</title>
+<style>
+body { font-family: Arial; padding: 20px; }
+h2 { margin-top: 20px; }
+table { border-collapse: collapse; width: 100%; max-width: 600px; margin-bottom: 20px; }
+th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+th { background-color: #f2f2f2; }
+</style>
+</head>
+<body>
+
+<h2>Usuários Cadastrados</h2>
+<table>
+<thead>
+<tr>
+<th>Nome</th>
+<th>Email</th>
+<th>Telefone</th>
+</tr>
+</thead>
+<tbody id="usuarios-table"></tbody>
+</table>
+
+<h2>Vendas Registradas</h2>
+<table>
+<thead>
+<tr>
+<th>Produto</th>
+<th>Valor</th>
+<th>Usuário</th>
+</tr>
+</thead>
+<tbody id="vendas-table"></tbody>
+</table>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.27.0/dist/supabase.min.js"></script>
+<script>
+// Substitua pelos seus dados do Supabase
+const supabaseUrl = 'https://wzvtkqtndhpebgxjwocx.supabase.co';
+const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind6dnRrcXRuZGhwZWJneGp3b2N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4NzYyNDYsImV4cCI6MjA4NjQ1MjI0Nn0.8LF3txD05v7rql9HsTEPGLfRLYGB9jgtS7PDZDhxg_c'; // sua anon key
+const supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+// Carregar usuários
+async function carregarUsuarios() {
+  const { data, error } = await supabase.from('usuarios').select('*');
+  const tbody = document.getElementById('usuarios-table');
+  tbody.innerHTML = '';
+  if(data) data.forEach(u => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${u.nome}</td><td>${u.email}</td><td>${u.telefone}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// Carregar vendas
+async function carregarVendas() {
+  // Pegando vendas junto com info do usuário
+  const { data, error } = await supabase
+    .from('vendas')
+    .select(`produto, valor, usuario_id, usuarios(nome)`)
+    .eq('usuarios.id', 'usuario_id'); // associação simples
+  
+  const tbody = document.getElementById('vendas-table');
+  tbody.innerHTML = '';
+  
+  if(data) data.forEach(v => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${v.produto}</td><td>R$${v.valor}</td><td>${v.usuario_id}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// Carregar tudo ao abrir
+carregarUsuarios();
+carregarVendas();
+</script>
+
+</body>
+</html>

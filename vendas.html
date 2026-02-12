@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Página de Vendas</title>
+<style>
+body { font-family: Arial; padding: 20px; }
+input, button { padding: 10px; margin: 5px 0; width: 100%; max-width: 400px; }
+h2 { margin-top: 20px; }
+.success { color: green; }
+.error { color: red; }
+</style>
+</head>
+<body>
+
+<h2>Registrar Venda</h2>
+<form id="venda-form">
+<input type="text" id="produto" placeholder="Produto" required>
+<input type="number" id="valor" placeholder="Valor" required>
+<button type="submit">Registrar Venda</button>
+<div id="venda-msg"></div>
+</form>
+
+<h2>Vendas Cadastradas</h2>
+<ul id="lista-vendas"></ul>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.27.0/dist/supabase.min.js"></script>
+<script>
+// Substitua pelos seus dados
+const supabaseUrl = 'https://wzvtkqtndhpebgxjwocx.supabase.co';
+const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind6dnRrcXRuZGhwZWJneGp3b2N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4NzYyNDYsImV4cCI6MjA4NjQ1MjI0Nn0.8LF3txD05v7rql9HsTEPGLfRLYGB9jgtS7PDZDhxg_c'; // sua anon key
+const supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+// Função para pegar usuário logado
+async function getUserId() {
+  const user = supabase.auth.getUser();
+  const { data } = await user;
+  return data?.user?.id;
+}
+
+// Registrar venda
+document.getElementById('venda-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const produto = document.getElementById('produto').value;
+  const valor = document.getElementById('valor').value;
+  const usuario_id = await getUserId();
+
+  if(!usuario_id) {
+    document.getElementById('venda-msg').innerHTML = `<span class="error">Faça login primeiro!</span>`;
+    return;
+  }
+
+  const { error } = await supabase.from('vendas').insert([{ usuario_id, produto, valor }]);
+  if (error) {
+    document.getElementById('venda-msg').innerHTML = `<span class="error">${error.message}</span>`;
+  } else {
+    document.getElementById('venda-msg').innerHTML = `<span class="success">Venda registrada!</span>`;
+    carregarVendas();
+    document.getElementById('venda-form').reset();
+  }
+});
+
+// Listar vendas do usuário
+async function carregarVendas() {
+  const usuario_id = await getUserId();
+  if(!usuario_id) return;
+
+  const { data, error } = await supabase.from('vendas').select('*').eq('usuario_id', usuario_id);
+  const lista = document.getElementById('lista-vendas');
+  lista.innerHTML = '';
+  if(data) data.forEach(v => {
+    const li = document.createElement('li');
+    li.textContent = `${v.produto} - R$${v.valor}`;
+    lista.appendChild(li);
+  });
+}
+
+// Atualiza lista ao abrir
+carregarVendas();
+</script>
+
+</body>
+</html>
